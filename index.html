@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="sv" data-lage="barn">
+<head>
+<meta charset="utf-8">
+<title>Nyårsfesten</title>
+<meta name="claude:search" content="Swedish New Year's Eve party games for phones and a TV, with one edition for children and one for adults. Players get secret missions from a party code and a number, take a team quiz with a scoreboard, play charades and would-you-rather, follow an editable timeline for the evening, and watch a timed fireworks countdown. Bright poster look with a big live clock; a party game kit or family game night app.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titan+One&family=Limelight&family=Figtree:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <button id="hem" hidden>Tillbaka</button>
+  <div id="lage" role="radiogroup" aria-label="Upplaga"><button role="radio" id="l-barn" data-l="barn">Barn</button><button role="radio" id="l-vuxna" data-l="vuxna">Vuxna</button></div>
+  <button id="kod">Festkod</button>
+  <claude-share></claude-share>
+</header>
+<main id="vy" tabindex="-1"></main>
+<div id="natt" hidden>
+  <canvas id="sky"></canvas>
+  <div id="nattinfo"><p id="nattrubrik"></p><p id="nattur" role="timer"></p></div>
+  <button id="nattut">Stäng</button>
+</div>
+<p id="sag" role="status"></p>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="js/innehall.js"></script>
+<script src="js/city.js"></script>
+<script src="js/render.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/show.js"></script>
+<script src="js/natt.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
