@@ -2,6 +2,12 @@
   const $ = i => document.getElementById(i), vy = $('vy'), NYCKEL = 'mordgatan1', FINGER = { virvel: 'Virvel', bage: 'Båge', slinga: 'Slinga' };
   let S = { steg: 0, not: {}, val: '' }; try { S = { ...S, ...JSON.parse(localStorage.getItem(NYCKEL)) }; } catch { }
   const spara = () => { try { localStorage.setItem(NYCKEL, JSON.stringify(S)); } catch { } };
+  // --- Numret är gemensamt med Nyårsfesten och sparas i samma post i webbläsaren
+  const FEST = 'nyarsfesten1', SLAG = { vuxen: ['vuxna', 6], detektiv: ['barn', 5] };
+  const fest = () => { try { return JSON.parse(localStorage.getItem(FEST)) || {}; } catch { return {}; } };
+  const sparaFest = f => { try { localStorage.setItem(FEST, JSON.stringify(f)); } catch { } };
+  const mitt = typ => { const n = fest().jag?.[SLAG[typ][0]]; return n >= 1 && n <= SLAG[typ][1] ? n : 0; };
+  const välj = (typ, n) => { const f = fest(); f.jag = { ...f.jag, [SLAG[typ][0]]: n }; sparaFest(f); };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const li = a => `<ul>${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`, stor = s => s[0].toUpperCase() + s.slice(1);
   const roll = id => M.ROLLER.find(r => r.id === id), expert = id => M.EXPERTER.find(r => r.id === id);
@@ -14,18 +20,18 @@
 
   // --- Start
   const start = () => {
-    const url = location.origin + location.pathname; let qr = ''; try { const q = qrcode(0, 'M'); q.addData(url); q.make(); qr = `<div class="rad"><div class="qr">${q.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}</div><p style="flex:1 1 180px">Skanna rutan med mobilen och välj ditt nummer.</p></div>`; } catch { }
-    visa(`<div class="start"><div><h1>${esc(M.TITEL)}</h1><p>En mordgåta för sex misstänkta vuxna och fem detektiver. Den tar ungefär en timme, och ingen behöver kunna lösningen i förväg.</p><div class="val"><button class="go" id="tv">Det här är tv:n<span>${S.steg ? 'Fortsätt där ni var' : 'Berättelsen och ledtrådarna visas här'}</span></button><button id="vux">Jag är vuxen och misstänkt<span>Hemligt blad med din roll</span></button><button id="det">Jag är detektiv<span>Dina verktyg och din lista</span></button></div></div><div>${Bild.rita('rum')}${qr}<div class="rad"><button class="tyst" id="skriv">Skriv ut allt på papper</button><a class="kn" style="background:none;color:var(--gr)" href="../">Till Nyårsfesten</a></div></div></div>`);
-    $('tv').onclick = () => { klirr(); location.hash = 'tv'; }; $('vux').onclick = () => location.hash = 'vuxen'; $('det').onclick = () => location.hash = 'detektiv'; $('skriv').onclick = () => location.hash = 'skriv';
+    const url = location.origin + location.pathname + (fest().kod ? '#fest-' + fest().kod : ''), vn = mitt('vuxen'), dn = mitt('detektiv'); let qr = ''; try { const q = qrcode(0, 'M'); q.addData(url); q.make(); qr = `<div class="rad"><div class="qr">${q.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}</div><p style="flex:1 1 180px">Skanna rutan med mobilen. Har du redan ett nummer i Nyårsfesten kommer du direkt till ditt blad.</p></div>`; } catch { }
+    visa(`<div class="start"><div><h1>${esc(M.TITEL)}</h1><p>En mordgåta för sex misstänkta vuxna och fem detektiver. Den tar ungefär en timme, och ingen behöver kunna lösningen i förväg.</p><div class="val"><button class="go" id="tv">Det här är tv:n<span>${S.steg ? 'Fortsätt där ni var' : 'Berättelsen och ledtrådarna visas här'}</span></button><button id="vux">${vn ? `Du är vuxen ${vn}` : 'Jag är vuxen och misstänkt'}<span>${vn ? 'Öppna ditt hemliga blad' : 'Hemligt blad med din roll'}</span></button><button id="det">${dn ? `Du är detektiv ${dn}` : 'Jag är detektiv'}<span>Dina verktyg och din lista</span></button></div></div><div>${Bild.rita('rum')}${qr}<div class="rad"><button class="tyst" id="skriv">Skriv ut allt på papper</button><a class="kn" style="background:none;color:var(--gr)" href="../">Till Nyårsfesten</a></div></div></div>`);
+    $('tv').onclick = () => { klirr(); location.hash = 'tv'; }; $('vux').onclick = () => location.hash = 'vuxen' + (vn ? '-' + vn : ''); $('det').onclick = () => location.hash = 'detektiv' + (dn ? '-' + dn : ''); $('skriv').onclick = () => location.hash = 'skriv';
   };
-  const nummer = (typ, antal, text) => { visa(`<div class="blad"><h2>Vilket nummer har du?</h2><p>${text}</p><div class="nummer">${[...Array(antal)].map((_, i) => `<button data-n="${i + 1}">${i + 1}</button>`).join('')}</div><div class="rad"><button class="tyst" id="ater">Tillbaka</button></div></div>`); vy.querySelectorAll('[data-n]').forEach(b => b.onclick = () => location.hash = typ + '-' + b.dataset.n); $('ater').onclick = () => location.hash = ''; };
+  const nummer = (typ, antal, text) => { visa(`<div class="blad"><h2>Vilket nummer har du?</h2><p>${text}</p><div class="nummer">${[...Array(antal)].map((_, i) => `<button data-n="${i + 1}">${i + 1}</button>`).join('')}</div><div class="rad"><button class="tyst" id="ater">Tillbaka</button></div></div>`); vy.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { välj(typ, +b.dataset.n); location.hash = typ + '-' + b.dataset.n; }); $('ater').onclick = () => location.hash = ''; };
 
   // --- Den misstänktas blad
   const ledtext = r => `<section class="ruta"><h3>Säg detta när du presenterar dig</h3><p>”${esc(r.presentation)}”</p></section><section class="ruta"><h3>Klockan 21.40–21.50</h3><p>${esc(r.var)}</p></section><section class="ruta"><h3>Det här vet du</h3><p>${esc(r.sag)}</p></section><section class="ruta"><h3>Din hemlighet</h3><p>${esc(r.latsas)}</p><p>${esc(r.motiv)}</p></section>${r.extra ? `<section class="ruta"><h3>Särskild regel för dig</h3><p>${esc(r.extra)}</p></section>` : ''}<section class="ruta"><h3>Så spelar du</h3>${li(M.REGLER.vuxen)}</section>`;
   const vuxen = n => {
     const r = M.ROLLER[n - 1];
-    visa(`<div class="blad"><h2>Vuxen ${n}</h2><p>Här står din roll och dina hemligheter. Håll mobilen så att ingen annan ser.</p><div class="rad"><button class="go" id="se">Jag är vuxen ${n}, visa bladet</button><button class="tyst" id="ater">Fel nummer</button></div></div>`);
-    $('ater').onclick = () => location.hash = 'vuxen';
+    visa(`<div class="blad"><h2>Vuxen ${n}</h2><p>Här står din roll och dina hemligheter. Håll mobilen så att ingen annan ser.</p><div class="rad"><button class="go" id="se">Jag är vuxen ${n}, visa bladet</button><button class="tyst" id="ater">Fel nummer</button><button class="tyst" id="tillstart">Till startsidan</button></div></div>`);
+    $('ater').onclick = () => location.hash = 'vuxen'; $('tillstart').onclick = () => location.hash = '';
     $('se').onclick = () => {
       visa(`<div class="blad"><div class="topp">${Bild.person(r.id)}<div><h2>${esc(r.namn)}</h2>${r.namn.toLowerCase().includes(r.yrke) ? '' : `<p>${stor(r.yrke)}</p>`}</div></div><p>Tryck här när detektiverna ber att få se. Då syns inget annat på skärmen.</p><div class="tre"><button class="go" data-v="ficka">Visa fickor</button><button class="go" data-v="sula">Visa skosula</button><button class="go" data-v="finger">Visa finger</button></div>${ledtext(r)}</div>`);
       vy.querySelectorAll('[data-v]').forEach(b => b.onclick = () => {
@@ -47,11 +53,11 @@
   const detblad = e => `<section class="ruta"><h3>${VERKTYG[e.id]}</h3><p>${esc(e.kan)}</p>${verktyg(e.id)}</section><section class="ruta"><h3>Bra frågor att ställa</h3>${li(e.fraga)}</section>`;
   const detektiv = n => {
     const e = M.EXPERTER[n - 1], T = ['Vet inte', 'Misstänkt', 'Oskyldig'];
-    visa(`<div class="blad"><h2>${esc(e.namn)}</h2>${detblad(e)}<h3>Dina misstänkta</h3><div class="block">${M.ROLLER.map(r => { const x = S.not[r.id] || { v: 0, t: '' }; return `<section>${Bild.person(r.id)}<span>${esc(r.namn)}</span><button data-r="${r.id}" data-v="${x.v}">${T[x.v]}</button><input data-t="${r.id}" value="${esc(x.t)}" maxlength="140" placeholder="Anteckning" aria-label="Anteckning om ${esc(r.namn)}" autocomplete="off"></section>`; }).join('')}</div><section class="ruta"><h3>Så jobbar detektiver</h3>${li(M.REGLER.barn)}</section><div class="rad"><button class="tyst" id="ater">Byt nummer</button></div></div>`);
+    visa(`<div class="blad"><h2>${esc(e.namn)}</h2>${detblad(e)}<h3>Dina misstänkta</h3><div class="block">${M.ROLLER.map(r => { const x = S.not[r.id] || { v: 0, t: '' }; return `<section>${Bild.person(r.id)}<span>${esc(r.namn)}</span><button data-r="${r.id}" data-v="${x.v}">${T[x.v]}</button><input data-t="${r.id}" value="${esc(x.t)}" maxlength="140" placeholder="Anteckning" aria-label="Anteckning om ${esc(r.namn)}" autocomplete="off"></section>`; }).join('')}</div><section class="ruta"><h3>Så jobbar detektiver</h3>${li(M.REGLER.barn)}</section><div class="rad"><button class="tyst" id="ater">Byt nummer</button><button class="tyst" id="tillstart">Till startsidan</button></div></div>`);
     const not = id => S.not[id] ||= { v: 0, t: '' };
     vy.onclick = ev => { const id = ev.target.dataset?.r; if (!id) return; const x = not(id); x.v = (x.v + 1) % 3; ev.target.dataset.v = x.v; ev.target.textContent = T[x.v]; spara(); };
     vy.oninput = ev => { const id = ev.target.dataset?.t; if (id) { not(id).t = ev.target.value; spara(); } };
-    $('ater').onclick = () => location.hash = 'detektiv';
+    $('ater').onclick = () => location.hash = 'detektiv'; $('tillstart').onclick = () => location.hash = '';
   };
 
   // --- Storskärmen: en lång rad steg
@@ -98,9 +104,13 @@
     const h = location.hash.slice(1), m = h.match(/^(vuxen|detektiv)-(\d)$/);
     if (h === 'tv') return tv(); if (h === 'skriv') return skriv();
     if (m?.[1] === 'vuxen' && M.ROLLER[m[2] - 1]) return vuxen(+m[2]); if (m?.[1] === 'detektiv' && M.EXPERTER[m[2] - 1]) return detektiv(+m[2]);
-    if (h === 'vuxen') return nummer('vuxen', 6, 'Ta samma vuxennummer som i Hemliga uppdrag, eller dra ett nummer var.');
-    if (h === 'detektiv') return nummer('detektiv', 5, 'Ta samma barnnummer som i Hemliga uppdrag, eller dra ett nummer var.');
+    if (h === 'vuxen') return nummer('vuxen', 6, 'Ta ett nummer som ingen annan vuxen har. Det gäller hela kvällen, även för Hemliga uppdrag.');
+    if (h === 'detektiv') return nummer('detektiv', 5, 'Ta ett nummer som inget annat barn har. Det gäller hela kvällen, även för Hemliga uppdrag.');
     start();
   };
+  // Mobiler med ett känt nummer går direkt till sitt blad. Tv:n och datorn stannar på startsidan.
+  const kod0 = location.hash.match(/^#fest-([a-z]+-\d{2})$/);
+  if (kod0) { const f = fest(); if (!f.kod) sparaFest({ ...f, kod: kod0[1] }); history.replaceState(null, '', location.pathname + location.search); }
+  if (!location.hash && matchMedia('(pointer:coarse)').matches) { const t = Object.keys(SLAG).filter(mitt); if (t.length === 1) history.replaceState(null, '', '#' + t[0] + '-' + mitt(t[0])); }
   addEventListener('hashchange', väg); väg();
 })();

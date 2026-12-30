@@ -11,10 +11,13 @@
   // --- Slump som blir lika på alla mobiler med samma festkod
   const frö = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(), 16777619); return () => { h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; };
   const blanda = (a, s) => { const r = frö(s), b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0;[b[i], b[j]] = [b[j], b[i]]; } return b; };
-  const urLänk = () => { const m = location.hash.match(/^#fest-([a-z]+-\d{2})$/); if (m && m[1] !== S.kod) { S.kod = m[1]; S.jag = {}; S.upp = {}; spara(); } };
+  const urLänk = () => { const m = location.hash.match(/^#fest-([a-z]+-\d{2})$/); if (m && m[1] !== S.kod) { if (S.kod) { S.jag = {}; S.upp = {}; } S.kod = m[1]; spara(); } };
   urLänk(); if (!S.kod) { S.kod = ORD[Math.random() * 8 | 0] + '-' + (10 + Math.random() * 90 | 0); spara(); }
 
   if (!S.salt) { S.salt = Math.random().toString(36).slice(2); spara(); } // egen kortordning på varje enhet, så att ingen kan tjuvkika på quizet
+  // Mordgåtan sparar numret i samma post, så läs om det när det har ändrats
+  addEventListener('storage', e => { if (e.key === KEY && e.newValue) S.jag = JSON.parse(e.newValue).jag || {}; });
+  addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
   let timer = 0, sida = 'hem', sagT = 0, ljud = null;
   const stopp = () => { clearInterval(timer); timer = 0; };
   const sag = t => { $('sag').textContent = t; clearTimeout(sagT); sagT = setTimeout(() => $('sag').textContent = '', 2600); };
@@ -55,7 +58,7 @@
   // --- Hemliga uppdrag
   const uppdrag = () => {
     const l = S.lage, nr = S.jag[l], namn = l === 'barn' ? 'Barn' : 'Vuxen';
-    if (!nr) { visa('uppdrag', `<h2>Vilket nummer har du?</h2><p>Den som håller i festen delar ut numren. Har du inget? Ta ett som ingen annan har tagit.</p><div class="nummer" id="nummer">${[...Array(20)].map((_, i) => `<button data-n="${i + 1}" aria-label="${namn} ${i + 1}"${i < ANTAL[l] ? '' : ' hidden'}>${i + 1}</button>`).join('')}</div><div class="rad"><button id="fler">Visa fler nummer</button></div>`); $('fler').onclick = () => { for (const b of $('nummer').children) b.hidden = false; $('fler').remove(); }; $('nummer').onclick = e => { const n = +e.target.dataset.n; if (n) { S.jag[l] = n; spara(); uppdrag(); } }; return; }
+    if (!nr) { visa('uppdrag', `<h2>Vilket nummer har du?</h2><p>Den som håller i festen delar ut numren. Har du inget? Ta ett som ingen annan har tagit. Numret gäller hela kvällen, även i mordgåtan.</p><div class="nummer" id="nummer">${[...Array(20)].map((_, i) => `<button data-n="${i + 1}" aria-label="${namn} ${i + 1}"${i < ANTAL[l] ? '' : ' hidden'}>${i + 1}</button>`).join('')}</div><div class="rad"><button id="fler">Visa fler nummer</button></div>`); $('fler').onclick = () => { for (const b of $('nummer').children) b.hidden = false; $('fler').remove(); }; $('nummer').onclick = e => { const n = +e.target.dataset.n; if (n) { S.jag[l] = n; spara(); uppdrag(); } }; return; }
     const lek = blanda(UPPDRAG[l], S.kod + l), st = S.upp[l + nr] ??= { s: ['', '', ''], bytt: -1 }, omg = st.omg || 0, idx = [0, 1, 2].map(i => ((nr - 1) * 8 + omg * 4 + (st.bytt === i ? 3 : i)) % lek.length);
     visa('uppdrag', `<div class="rad"><h2>${namn} ${nr}</h2><button id="byt">Byt person</button></div><p>Håll fingret på ett kort för att läsa. Släpp när någon tittar. Blir du påkommen är uppdraget förlorat.</p><div class="kort">${idx.map((x, i) => `<article class="upp ${st.s[i]}"><button class="tit" data-i="${i}">${st.s[i] === 'klar' ? 'Klarat!' : st.s[i] === 'miss' ? 'Avslöjad' : 'Håll för att läsa'}</button><div class="rad">${st.s[i] ? `<button data-g="" data-i="${i}">Ångra</button>` : `<button data-g="klar" data-i="${i}">Klarade det</button><button data-g="miss" data-i="${i}">Avslöjad</button>${st.bytt < 0 ? `<button data-g="byt" data-i="${i}">Byt</button>` : ''}`}</div></article>`).join('')}</div>${st.s.every(x => x) && !omg ? '<div class="rad"><button class="go" id="omg2">Hämta tre nya uppdrag</button></div>' : ''}<p><strong>${(st.forra || 0) + st.s.filter(x => x === 'klar').length} av ${3 + omg * 3} klarade.</strong> ${st.bytt < 0 ? 'Du får byta ut ett uppdrag.' : 'Du har använt ditt byte.'}</p>`);
     if ($('omg2')) $('omg2').onclick = () => { st.forra = st.s.filter(x => x === 'klar').length; st.omg = 1; st.s = ['', '', '']; st.bytt = -1; spara(); uppdrag(); };
