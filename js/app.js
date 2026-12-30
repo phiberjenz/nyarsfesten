@@ -11,14 +11,14 @@
   // --- Slump som blir lika på alla mobiler med samma festkod
   const frö = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(), 16777619); return () => { h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; };
   const blanda = (a, s) => { const r = frö(s), b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0;[b[i], b[j]] = [b[j], b[i]]; } return b; };
-  const urLänk = () => { const m = location.hash.match(/^#fest-([a-z]+-\d{2})$/); if (m && m[1] !== S.kod) { if (S.kod) { S.jag = {}; S.upp = {}; } S.kod = m[1]; spara(); } };
+  const urLänk = () => { if (Namn.ta(S, location.hash)) spara(); };
   urLänk(); if (!S.kod) { S.kod = ORD[Math.random() * 8 | 0] + '-' + (10 + Math.random() * 90 | 0); spara(); }
 
   if (!S.salt) { S.salt = Math.random().toString(36).slice(2); spara(); } // egen kortordning på varje enhet, så att ingen kan tjuvkika på quizet
   // Mordgåtan sparar numret i samma post, så läs om det när det har ändrats
-  addEventListener('storage', e => { if (e.key === KEY && e.newValue) S.jag = JSON.parse(e.newValue).jag || {}; });
+  addEventListener('storage', e => { if (e.key === KEY && e.newValue) { const f = JSON.parse(e.newValue); S.jag = f.jag || {}; if (f.gaster) S.gaster = f.gaster; } });
   addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
-  let timer = 0, sida = 'hem', sagT = 0, ljud = null;
+  let vemSen = 'hem', timer = 0, sida = 'hem', sagT = 0, ljud = null;
   const stopp = () => { clearInterval(timer); timer = 0; };
   const sag = t => { $('sag').textContent = t; clearTimeout(sagT); sagT = setTimeout(() => $('sag').textContent = '', 2600); };
   const pip = (f, d = .12, g = .12, t = 0) => { try { ljud ??= new (window.AudioContext || window.webkitAudioContext)(); if (ljud.state === 'suspended') ljud.resume(); const o = ljud.createOscillator(), a = ljud.createGain(), n = ljud.currentTime + t; o.type = 'triangle'; o.frequency.value = f; a.gain.setValueAtTime(g, n); a.gain.exponentialRampToValueAtTime(.001, n + d); o.connect(a).connect(ljud.destination); o.start(n); o.stop(n + d); } catch { } };
@@ -56,11 +56,18 @@
   };
 
   // --- Hemliga uppdrag
+  // --- Vem är du? Var och en trycker på sitt namn i gästlistan
+  const vem = sen => {
+    if (sen) vemSen = sen;
+    visa('vem', `<h2>Vem är du?</h2><p>Tryck på ditt namn. Det gäller hela kvällen på den här mobilen.</p>${['barn', 'vuxna'].map(l => S.gaster[l].some(Boolean) ? `<h3>${l === 'barn' ? 'Barn' : 'Vuxna'}</h3><div class="vem">${S.gaster[l].map((n, i) => n ? `<button data-vl="${l}" data-n="${i + 1}">${esc(n)}</button>` : '').join('')}</div>` : '').join('')}<p class="liten">Saknas ditt namn? Be den som håller i festen att lägga till dig och skanna sedan rutan igen.</p>`);
+    for (const b of vy.querySelectorAll('[data-vl]')) b.onclick = () => { S.jag[b.dataset.vl] = +b.dataset.n; läge(b.dataset.vl); const d = vemSen; vemSen = 'hem'; VY[d](); sag('Hej, ' + b.textContent + '!'); };
+  };
   const uppdrag = () => {
     const l = S.lage, nr = S.jag[l], namn = l === 'barn' ? 'Barn' : 'Vuxen';
-    if (!nr) { visa('uppdrag', `<h2>Vilket nummer har du?</h2><p>Den som håller i festen delar ut numren. Har du inget? Ta ett som ingen annan har tagit. Numret gäller hela kvällen, även i mordgåtan.</p><div class="nummer" id="nummer">${[...Array(20)].map((_, i) => `<button data-n="${i + 1}" aria-label="${namn} ${i + 1}"${i < ANTAL[l] ? '' : ' hidden'}>${i + 1}</button>`).join('')}</div><div class="rad"><button id="fler">Visa fler nummer</button></div>`); $('fler').onclick = () => { for (const b of $('nummer').children) b.hidden = false; $('fler').remove(); }; $('nummer').onclick = e => { const n = +e.target.dataset.n; if (n) { S.jag[l] = n; spara(); uppdrag(); } }; return; }
+    if (!nr && Namn.finns(S.gaster)) return vem('uppdrag');
+    if (!nr) { visa('uppdrag', `<h2>Vilket nummer har du?</h2><p>Ta ett nummer som ingen annan har tagit. Det gäller hela kvällen, även i mordgåtan. Om den som håller i festen skriver in gästerna under Festkod räcker det att trycka på sitt namn.</p><div class="nummer" id="nummer">${[...Array(20)].map((_, i) => `<button data-n="${i + 1}" aria-label="${namn} ${i + 1}"${i < ANTAL[l] ? '' : ' hidden'}>${i + 1}</button>`).join('')}</div><div class="rad"><button id="fler">Visa fler nummer</button></div>`); $('fler').onclick = () => { for (const b of $('nummer').children) b.hidden = false; $('fler').remove(); }; $('nummer').onclick = e => { const n = +e.target.dataset.n; if (n) { S.jag[l] = n; spara(); uppdrag(); } }; return; }
     const lek = blanda(UPPDRAG[l], S.kod + l), st = S.upp[l + nr] ??= { s: ['', '', ''], bytt: -1 }, omg = st.omg || 0, idx = [0, 1, 2].map(i => ((nr - 1) * 8 + omg * 4 + (st.bytt === i ? 3 : i)) % lek.length);
-    visa('uppdrag', `<div class="rad"><h2>${namn} ${nr}</h2><button id="byt">Byt person</button></div><p>Håll fingret på ett kort för att läsa. Släpp när någon tittar. Blir du påkommen är uppdraget förlorat.</p><div class="kort">${idx.map((x, i) => `<article class="upp ${st.s[i]}"><button class="tit" data-i="${i}">${st.s[i] === 'klar' ? 'Klarat!' : st.s[i] === 'miss' ? 'Avslöjad' : 'Håll för att läsa'}</button><div class="rad">${st.s[i] ? `<button data-g="" data-i="${i}">Ångra</button>` : `<button data-g="klar" data-i="${i}">Klarade det</button><button data-g="miss" data-i="${i}">Avslöjad</button>${st.bytt < 0 ? `<button data-g="byt" data-i="${i}">Byt</button>` : ''}`}</div></article>`).join('')}</div>${st.s.every(x => x) && !omg ? '<div class="rad"><button class="go" id="omg2">Hämta tre nya uppdrag</button></div>' : ''}<p><strong>${(st.forra || 0) + st.s.filter(x => x === 'klar').length} av ${3 + omg * 3} klarade.</strong> ${st.bytt < 0 ? 'Du får byta ut ett uppdrag.' : 'Du har använt ditt byte.'}</p>`);
+    visa('uppdrag', `<div class="rad"><h2>${esc(S.gaster[l][nr - 1] || namn + ' ' + nr)}</h2><button id="byt">Byt person</button></div><p>Håll fingret på ett kort för att läsa. Släpp när någon tittar. Blir du påkommen är uppdraget förlorat.</p><div class="kort">${idx.map((x, i) => `<article class="upp ${st.s[i]}"><button class="tit" data-i="${i}">${st.s[i] === 'klar' ? 'Klarat!' : st.s[i] === 'miss' ? 'Avslöjad' : 'Håll för att läsa'}</button><div class="rad">${st.s[i] ? `<button data-g="" data-i="${i}">Ångra</button>` : `<button data-g="klar" data-i="${i}">Klarade det</button><button data-g="miss" data-i="${i}">Avslöjad</button>${st.bytt < 0 ? `<button data-g="byt" data-i="${i}">Byt</button>` : ''}`}</div></article>`).join('')}</div>${st.s.every(x => x) && !omg ? '<div class="rad"><button class="go" id="omg2">Hämta tre nya uppdrag</button></div>' : ''}<p><strong>${(st.forra || 0) + st.s.filter(x => x === 'klar').length} av ${3 + omg * 3} klarade.</strong> ${st.bytt < 0 ? 'Du får byta ut ett uppdrag.' : 'Du har använt ditt byte.'}</p>`);
     if ($('omg2')) $('omg2').onclick = () => { st.forra = st.s.filter(x => x === 'klar').length; st.omg = 1; st.s = ['', '', '']; st.bytt = -1; spara(); uppdrag(); };
     $('byt').onclick = () => { delete S.jag[l]; spara(); uppdrag(); };
     for (const b of vy.querySelectorAll('.tit')) {
@@ -173,21 +180,23 @@
 
   // --- Bjud in: festkod, QR och nummerlista
   const bjud = () => {
-    const länk = URL_SIDA + '#fest-' + S.kod; let qr = ''; try { const q = qrcode(0, 'M'); q.addData(länk); q.make(); qr = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch { }
-    visa('bjud', `<div class="bjud"><div>${qr ? `<div class="qr">${qr}</div>` : ''}<p class="liten" style="margin-top:10px">Det här är er festkod. Orden är slumpade och betyder inget. Den följer med i rutan ovanför, så att alla mobiler hör till samma fest och ingen får samma uppdrag.</p><p class="koden" style="margin-top:14px">${esc(S.kod)}</p><div class="rad" style="margin-top:14px"><button id="kopiera">Kopiera länken</button></div></div><div style="display:grid;gap:18px"><h2>Bjud in gästerna</h2><p>Visa rutan på en skärm och låt alla skanna. Skriv in namnen här så får var och en ett nummer till de hemliga uppdragen. Namnen stannar i den här webbläsaren.</p><form id="gform" class="rad"><input id="gnamn" maxlength="24" placeholder="Namn" aria-label="Gästens namn" autocomplete="off" style="flex:1 1 160px"><button data-l="barn">Lägg till barn</button><button data-l="vuxna">Lägg till vuxen</button></form><ul class="gaster" id="gaster"></ul><details><summary>Har du redan en festkod?</summary><form id="kform" class="rad" style="margin-top:10px"><input id="kodin" placeholder="till exempel raket-42" aria-label="Festkod" autocapitalize="none" autocomplete="off"><button>Använd koden</button></form></details></div></div>`);
-    const rita = () => $('gaster').innerHTML = ['barn', 'vuxna'].flatMap(l => S.gaster[l].map((n, i) => n === null ? '' : `<li><b>${l === 'barn' ? 'Barn' : 'Vuxen'} ${i + 1}</b><span>${esc(n)}</span><button data-l="${l}" data-i="${i}" aria-label="Ta bort ${esc(n)}">Ta bort</button></li>`)).join(''); rita();
-    $('gform').onsubmit = e => { e.preventDefault(); const n = $('gnamn').value.trim(), l = e.submitter?.dataset.l || 'barn'; if (!n) return $('gnamn').focus(); const g = S.gaster[l], i = g.indexOf(null); i < 0 && g.length >= 20 ? sag('Det finns bara tjugo nummer i varje grupp.') : (i < 0 ? g.push(n) : g[i] = n); spara(); rita(); $('gnamn').value = ''; $('gnamn').focus(); };
-    $('gaster').onclick = e => { const b = e.target.closest('button'); if (b) { S.gaster[b.dataset.l][b.dataset.i] = null; spara(); rita(); } };
-    $('kopiera').onclick = async () => { try { await navigator.clipboard.writeText(länk); sag('Länken är kopierad.'); } catch { sag('Det gick inte att kopiera. Använd rutan i stället.'); } };
+    const länk = () => URL_SIDA + '#fest-' + S.kod + (self === top ? Namn.packa(S.gaster) : ''), qr = () => { try { const q = qrcode(0, 'M'); q.addData(länk()); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch { return ''; } };
+    visa('bjud', `<div class="bjud"><div><div class="qr" id="qr"></div><p class="liten" style="margin-top:10px">Rutan innehåller gästlistan och er festkod, så att alla mobiler hör till samma fest. Orden i koden är slumpade och betyder inget.</p><p class="koden" style="margin-top:14px">${esc(S.kod)}</p><div class="rad" style="margin-top:14px"><button id="kopiera">Kopiera länken</button></div></div><div style="display:grid;gap:18px"><h2>Bjud in gästerna</h2><p>Skriv in alla först och låt dem sedan skanna rutan. Var och en trycker på sitt namn i mobilen, och det gäller hela kvällen.</p><p class="liten">Namnen finns i rutan och i länken, så dela dem bara med gästerna. De skickas inte till någon server.</p><form id="gform" class="rad"><input id="gnamn" maxlength="24" placeholder="Namn" aria-label="Gästens namn" autocomplete="off" style="flex:1 1 160px"><button data-l="barn">Lägg till barn</button><button data-l="vuxna">Lägg till vuxen</button></form><ul class="gaster" id="gaster"></ul><details><summary>Har du redan en festkod?</summary><form id="kform" class="rad" style="margin-top:10px"><input id="kodin" placeholder="till exempel raket-42" aria-label="Festkod" autocapitalize="none" autocomplete="off"><button>Använd koden</button></form></details></div></div>`);
+    const rita = () => { $('gaster').innerHTML = ['barn', 'vuxna'].flatMap(l => S.gaster[l].map((n, i) => n === null ? '' : `<li><b>${l === 'barn' ? 'Barn' : 'Vuxen'}</b><span>${esc(n)}</span><button data-l="${l}" data-i="${i}" aria-label="Ta bort ${esc(n)}">Ta bort</button></li>`)).join(''); $('qr').innerHTML = qr(); }; rita();
+    $('gform').onsubmit = e => { e.preventDefault(); const n = $('gnamn').value.trim(), l = e.submitter?.dataset.l || 'barn'; if (!n) return $('gnamn').focus(); const g = S.gaster[l], i = g.indexOf(null); i < 0 && g.length >= 20 ? sag('Det finns bara tjugo nummer i varje grupp.') : (i < 0 ? g.push(n) : g[i] = n); S.lanad = false; spara(); rita(); $('gnamn').value = ''; $('gnamn').focus(); };
+    $('gaster').onclick = e => { const b = e.target.closest('button'); if (b) { S.gaster[b.dataset.l][b.dataset.i] = null; S.lanad = false; spara(); rita(); } };
+    $('kopiera').onclick = async () => { try { await navigator.clipboard.writeText(länk()); sag('Länken är kopierad.'); } catch { sag('Det gick inte att kopiera. Använd rutan i stället.'); } };
     $('kform').onsubmit = e => { e.preventDefault(); const k = $('kodin').value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-'); if (!/^[a-z]+-\d{2}$/.test(k)) return sag('Koden ska se ut som raket-42.'); S.kod = k; S.jag = {}; S.upp = {}; spara(); if (location.hash) location.hash = 'fest-' + k; bjud(); sag('Klart. Nu är du med på festen.'); };
   };
 
-  const VY = { mord: () => { location.href = 'mord/'; }, hem, uppdrag, quiz: quizstart, charader, hellre, tolv, bjud, plan };
+  const VY = { mord: () => { location.href = 'mord/'; }, hem, vem, uppdrag, quiz: quizstart, charader, hellre, tolv, bjud, plan };
   const läge = l => { S.lage = l; document.documentElement.dataset.lage = l; for (const b of $('lage').children) { const p = b.dataset.l === l; b.setAttribute('aria-checked', p); b.tabIndex = p ? 0 : -1; } spara(); };
   $('lage').onclick = e => { const l = e.target.dataset.l; if (l && l !== S.lage) { läge(l); Q.vem = l; if (!(sida === 'quiz' && S.quiz)) VY[sida](); } };
   $('lage').onkeydown = e => { if (/Arrow/.test(e.key)) { const l = S.lage === 'barn' ? 'vuxna' : 'barn'; $('l-' + l).click(); $('l-' + l).focus(); } };
   $('hem').onclick = hem; $('kod').onclick = bjud;
   vy.addEventListener('click', e => { const g = e.target.closest('[data-ga]'); if (g) VY[g.dataset.ga](); });
-  addEventListener('hashchange', () => { urLänk(); hem(); });
-  läge(S.lage); hem();
+  // Den som kommer via rutan och inte har valt sitt namn får göra det först
+  const börja = () => location.hash && Namn.finns(S.gaster) && S.lanad && !Object.keys(S.jag).length ? vem('hem') : hem();
+  addEventListener('hashchange', () => { urLänk(); börja(); });
+  läge(S.lage); börja();
 }

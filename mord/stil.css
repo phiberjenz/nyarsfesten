@@ -15,6 +15,7 @@ p{margin:0;max-width:62ch}ul,ol{margin:0;padding-inline-start:1.2em}li+li{margin
 .start>div{display:grid;gap:20px}.start svg{width:100%;border-radius:18px;display:block}
 .val{display:grid;gap:10px}.val button{text-align:left;place-content:start;padding:16px 20px}.val span{font-weight:500;font-size:15px}
 .nummer{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:10px;max-width:560px}.nummer button{font-size:26px;min-height:72px}
+.vem{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;max-width:760px}.vem button{font-size:20px;min-height:62px;overflow-wrap:anywhere}
 /* Storskärm */
 .scen{min-height:calc(100vh - 2*clamp(18px,3vw,44px));display:grid;grid-template-rows:auto 1fr auto;gap:18px}
 .scen header,.scen footer{display:flex;gap:12px;justify-content:space-between;align-items:center;font-weight:700}
