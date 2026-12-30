@@ -42,7 +42,7 @@
   const hem = () => {
     ändra = false;
     const b = S.lage === 'barn';
-    visa('hem', `<div class="hem"><div>${klocka()}</div><div class="text"><h1>Nyårsfesten</h1><p id="kvar"></p><div class="spel">${[['uppdrag', 'Hemliga uppdrag', b ? 'Tre uppdrag som ingen annan får veta om' : 'Tre uppdrag att smyga in under middagen'], ['quiz', 'Quizet', b ? 'Spring till rätt hörn eller tävla i lag' : 'Lagtävling om 2026 och allt annat'], ['charader', 'Charader', '60 sekunder, så många ord ni hinner'], ['hellre', 'Vad väljer du?', 'Två val, inget är lätt'], ['tolv', 'Tolvslaget', b ? 'Fyrverkeri och nedräkning, så tidigt ni vill' : 'Fyrverkeri och nedräkning på storskärm'], ['plan', 'Kvällens plan', 'Vad som händer när, och vad som kommer härnäst']].map(([k, t, u]) => `<button data-ga="${k}"><b>${t}</b><span>${u}</span></button>`).join('')}</div></div></div><p class="timmen" id="nast" hidden></p><p class="timmen" id="timmen"></p>`);
+    visa('hem', `<div class="hem"><div>${klocka()}</div><div class="text"><h1>Nyårsfesten</h1><p id="kvar"></p><div class="spel">${[['uppdrag', 'Hemliga uppdrag', b ? 'Tre uppdrag som ingen annan får veta om' : 'Tre uppdrag att smyga in under middagen'], ['quiz', 'Quizet', b ? 'Spring till rätt hörn eller tävla i lag' : 'Lagtävling om 2026 och allt annat'], ['charader', 'Charader', '60 sekunder, så många ord ni hinner'], ['hellre', 'Vad väljer du?', 'Två val, inget är lätt'], ['mord', 'Mordet i gräddtårtan', 'Mordgåta för hela sällskapet, ungefär en timme'], ['tolv', 'Tolvslaget', b ? 'Fyrverkeri och nedräkning, så tidigt ni vill' : 'Fyrverkeri och nedräkning på storskärm'], ['plan', 'Kvällens plan', 'Vad som händer när, och vad som kommer härnäst']].map(([k, t, u]) => `<button data-ga="${k}"><b>${t}</b><span>${u}</span></button>`).join('')}</div></div></div><p class="timmen" id="nast" hidden></p><p class="timmen" id="timmen"></p>`);
     const tick = () => {
       const d = new Date(), sek = Math.ceil((new Date(d.getFullYear() + 1, 0, 1) - d) / 1000), p = v => String(v).padStart(2, '0'), dy = sek / 86400 | 0;
       const nyår = d.getMonth() === 0 && d.getDate() === 1; $('kvar').textContent = nyår ? `Gott nytt ${d.getFullYear()}!` : `${dy ? dy + ' dygn ' : ''}${p((sek / 3600 | 0) % 24)}:${p((sek / 60 | 0) % 60)}:${p(sek % 60)} kvar till ${d.getFullYear() + 1}`;
@@ -136,7 +136,7 @@
   };
 
   // --- Kvällens plan. Tider efter midnatt räknas till samma kväll.
-  const FÖRSLAG = () => [['17:00', 'Gästerna kommer. Skanna koden och ta tre hemliga uppdrag', 'uppdrag'], ['17:30', 'Charader för alla. De små visar djur', 'charader'], ['18:00', 'Middag'], ['19:15', 'Efterrätt och Vad väljer du?', 'hellre'], [S.tid, 'Barnens tolvslag', 'tolv', { barn: 1 }], ['20:20', 'De små lägger sig'], ['20:45', 'Quiz i lag, varannan barnfråga och vuxenfråga', 'quiz'], ['22:00', 'Snacks och fri lek'], ['22:45', 'Charader, barn mot vuxna', 'charader'], ['23:15', 'Avslöja de hemliga uppdragen', 'uppdrag'], ['23:50', 'Öppna den riktiga nedräkningen på tv:n', 'tolv', { fast: 1 }], ['00:00', 'Gott nytt år!', '', { fast: 1 }]].map(([t, v, ga, x]) => ({ t, v, ga: ga || '', ...x }));
+  const FÖRSLAG = () => [['17:00', 'Gästerna kommer. Skanna koden och ta tre hemliga uppdrag', 'uppdrag'], ['17:30', 'Charader för alla. De små visar djur', 'charader'], ['18:00', 'Middag'], ['19:15', 'Efterrätt och Vad väljer du?', 'hellre'], [S.tid, 'Barnens tolvslag', 'tolv', { barn: 1 }], ['20:20', 'De små lägger sig'], ['20:45', 'Mordet i gräddtårtan', 'mord'], ['22:00', 'Snacks och fri lek'], ['22:30', 'Quiz i lag, varannan barnfråga och vuxenfråga', 'quiz'], ['23:15', 'Avslöja de hemliga uppdragen', 'uppdrag'], ['23:50', 'Öppna den riktiga nedräkningen på tv:n', 'tolv', { fast: 1 }], ['00:00', 'Gott nytt år!', '', { fast: 1 }]].map(([t, v, ga, x]) => ({ t, v, ga: ga || '', ...x }));
   const minut = t => { const [h, m] = t.split(':').map(Number); return (h < 6 ? h + 24 : h) * 60 + m; }, punkt = t => t.replace(':', '.');
   const planen = () => (S.plan || FÖRSLAG()).sort((a, b) => minut(a.t) - minut(b.t));
   // Var i kvällen vi är; bara på själva nyårsafton och natten efter
@@ -179,7 +179,7 @@
     $('kform').onsubmit = e => { e.preventDefault(); const k = $('kodin').value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-'); if (!/^[a-z]+-\d{2}$/.test(k)) return sag('Koden ska se ut som raket-42.'); S.kod = k; S.jag = {}; S.upp = {}; spara(); if (location.hash) location.hash = 'fest-' + k; bjud(); sag('Klart. Nu är du med på festen.'); };
   };
 
-  const VY = { hem, uppdrag, quiz: quizstart, charader, hellre, tolv, bjud, plan };
+  const VY = { mord: () => { location.href = 'mord/'; }, hem, uppdrag, quiz: quizstart, charader, hellre, tolv, bjud, plan };
   const läge = l => { S.lage = l; document.documentElement.dataset.lage = l; for (const b of $('lage').children) { const p = b.dataset.l === l; b.setAttribute('aria-checked', p); b.tabIndex = p ? 0 : -1; } spara(); };
   $('lage').onclick = e => { const l = e.target.dataset.l; if (l && l !== S.lage) { läge(l); Q.vem = l; if (!(sida === 'quiz' && S.quiz)) VY[sida](); } };
   $('lage').onkeydown = e => { if (/Arrow/.test(e.key)) { const l = S.lage === 'barn' ? 'vuxna' : 'barn'; $('l-' + l).click(); $('l-' + l).focus(); } };
